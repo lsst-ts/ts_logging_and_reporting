@@ -2155,3 +2155,34 @@ class TestMain:
                         gsf.main()
 
         mock_build.assert_not_called()
+
+
+class TestLock:
+    def test_acquire_writes_pid(self, tmp_path):
+        lock = tmp_path / "x.lock"
+        gsf.acquire_lock(str(lock))
+        assert lock.read_text() == str(os.getpid())
+
+    def test_acquire_exits_if_lock_exists(self, tmp_path):
+        lock = tmp_path / "x.lock"
+        lock.write_text("123")
+        with pytest.raises(SystemExit) as exc:
+            gsf.acquire_lock(str(lock))
+        assert exc.value.code == 1
+        assert lock.read_text() == "123"
+
+    def test_release_removes_lock(self, tmp_path):
+        lock = tmp_path / "x.lock"
+        lock.write_text("1")
+        gsf.release_lock(str(lock))
+        assert not lock.exists()
+
+    def test_release_missing_lock_is_silent(self, tmp_path, caplog):
+        with caplog.at_level("WARNING"):
+            gsf.release_lock(str(tmp_path / "missing.lock"))
+        assert not caplog.records
+
+    def test_release_other_oserror_is_logged_not_raised(self, tmp_path, caplog):
+        with patch.object(gsf.os, "unlink", side_effect=PermissionError("denied")):
+            gsf.release_lock(str(tmp_path / "x.lock"))
+        assert "Failed to remove lock file" in caplog.text

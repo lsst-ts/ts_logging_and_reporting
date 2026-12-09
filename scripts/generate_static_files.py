@@ -695,6 +695,37 @@ def _run_tasks(tasks, backend_url, output_dir, request_timeout, rate_limit, dry_
 # ---------------------------------------------------------------------------
 
 
+LOCK_PATH = "/tmp/generate_static_files.lock"
+
+
+def acquire_lock(lock_path=LOCK_PATH):
+    """Atomically create a PID lock file; exit(1) if one already exists."""
+    try:
+        lock_fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        logger.error("Lock file found: %s. Another instance may be running. Aborting.", lock_path)
+        logger.error("Remove %s if you're sure no other instance is running.", lock_path)
+        sys.exit(1)
+    try:
+        os.write(lock_fd, str(os.getpid()).encode())
+    finally:
+        os.close(lock_fd)
+
+
+def release_lock(lock_path=LOCK_PATH):
+    """Remove the lock file without masking the main task's outcome.
+
+    A missing file is harmless. Any other failure is logged, since it
+    leaves a stale lock that will block the next run.
+    """
+    try:
+        os.unlink(lock_path)
+    except FileNotFoundError:
+        logger.debug("Lock file %s was already removed", lock_path)
+    except OSError:
+        logger.exception("Failed to remove lock file %s; remove it manually", lock_path)
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Generate static files by calling the Nightly Digest backend.",
@@ -809,15 +840,7 @@ def main():
     logging.basicConfig(level=level, handlers=[stdout_handler, stderr_handler])
 
     # PID lock to prevent concurrent runs (O_CREAT|O_EXCL is atomic)
-    lock_path = "/tmp/generate_static_files.lock"
-    try:
-        lock_fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-        os.write(lock_fd, str(os.getpid()).encode())
-        os.close(lock_fd)
-    except FileExistsError:
-        logger.error("Lock file found: %s. Another instance may be running. Aborting.", lock_path)
-        logger.error("Remove %s if you're sure no other instance is running.", lock_path)
-        sys.exit(1)
+    acquire_lock()
 
     try:
         # Determine "today"
@@ -966,10 +989,7 @@ def main():
         progress.summary(batch_start)
 
     finally:
-        try:
-            os.unlink(lock_path)
-        except OSError:
-            pass
+        release_lock()
 
 
 if __name__ == "__main__":
