@@ -282,6 +282,7 @@ def _sum_on_sky_within_twilight(
     converted to hours once, at the end, to avoid compounding rounding
     error across many per-row divisions.
     """
+    print("#### _sum_on_sky_within_twilight called", flush=True)
     visits_sorted = visits.sort_values("obs_start")
 
     windows = _twilight_windows_by_dayobs(almanac_info)
@@ -308,6 +309,8 @@ def _sum_on_sky_within_twilight(
         "sum_visit_gap_with_filter_change": float(visit_gap[with_change_mask].sum()),
         "sum_visit_gap_without_filter_change": float(visit_gap[without_change_mask].sum()),
     }
+
+    print("#### _sum_on_sky_within_twilight finished", flush=True)
 
     return {key: round(float(total / SECONDS_IN_AN_HOUR), 2) for key, total in sums_sec.items()}
 
@@ -457,6 +460,7 @@ class ExposuresService(Service):
                 raise overhead_result
             per_day = overhead_result
             rows = [record for dayobs in sorted(per_day) for record in per_day[dayobs]]
+
             if not rows:
                 night_time_on_sky_sums = dict(_EMPTY_TIME_ACCOUNTING)
             else:
