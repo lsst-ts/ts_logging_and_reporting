@@ -1,0 +1,4 @@
+Add backend documentation for local development, deployment topology,
+API endpoints, environment variables and credentials, and the service
+and adapter architecture. Link the guides from the README, improve the
+interactive API reference, and remove obsolete design documents.
