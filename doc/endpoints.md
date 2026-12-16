@@ -103,7 +103,7 @@ morning 12° (nautical) twilight.
 ### Time accounting in `/exposures`
 
 The frontend combines these values into calculated fault time; see its
-[`doc/time_accounting.rst`](https://github.com/lsst-ts/ts_logging_frontend/blob/develop/doc/time_accounting.rst).
+[`doc/exposure_time_accounting.rst`](https://github.com/lsst-ts/ts_logging_frontend/blob/develop/doc/exposure_time_accounting.rst).
 
 **Dome hours**, per night, in `day_obs_open_dome_hours`:
 
